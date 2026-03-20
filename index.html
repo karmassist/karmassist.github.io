@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Karma Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500;700&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#07080f;--bg2:#0b0d1a;--bg3:#0e1020;
+  --surf:#131626;--surf2:#181c30;--surf3:#1d2238;
+  --b1:rgba(255,255,255,0.05);--b2:rgba(255,255,255,0.09);--b3:rgba(255,255,255,0.16);
+  --cyan:#00e5ff;--cyan2:#00b4cc;--cyang:rgba(0,229,255,0.08);
+  --pink:#f0286a;--pinkg:rgba(240,40,106,0.10);
+  --amber:#ffc107;--amberg:rgba(255,193,7,0.10);
+  --green:#00e676;--greeng:rgba(0,230,118,0.10);
+  --red:#ff3d5a;--redg:rgba(255,61,90,0.10);
+  --txt:#e2e4f0;--txt2:#8890b0;--txt3:#454b6a;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;background:var(--bg);color:var(--txt);font-family:'Manrope',sans-serif;overflow:hidden;}
+body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");opacity:0.022;pointer-events:none;z-index:9999;}
+.grid-bg{position:fixed;inset:0;background-image:linear-gradient(rgba(0,229,255,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,0.025) 1px,transparent 1px);background-size:56px 56px;mask-image:radial-gradient(ellipse 70% 70% at 50% 50%,black 20%,transparent 100%);pointer-events:none;}
+.orb{position:fixed;border-radius:50%;filter:blur(90px);pointer-events:none;animation:orbf 14s ease-in-out infinite alternate;}
+.orb1{width:600px;height:600px;background:radial-gradient(circle,rgba(0,229,255,0.13),transparent 70%);top:-200px;right:-150px;}
+.orb2{width:450px;height:450px;background:radial-gradient(circle,rgba(240,40,106,0.09),transparent 70%);bottom:-120px;left:-100px;animation-delay:-6s;}
+.orb3{width:350px;height:350px;background:radial-gradient(circle,rgba(255,193,7,0.06),transparent 70%);top:40%;left:35%;animation-delay:-3s;}
+@keyframes orbf{0%{transform:translate(0,0)scale(1);}100%{transform:translate(25px,18px)scale(1.07);}}
+.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;transition:opacity .5s ease,transform .5s ease;}
+.screen.hidden{opacity:0;pointer-events:none;transform:scale(.97);}
+
+/* SPLASH */
+#splash{flex-direction:column;gap:24px;background:var(--bg);z-index:100;}
+.spl-logo{font-family:'Unbounded',sans-serif;font-weight:800;font-size:42px;letter-spacing:4px;background:linear-gradient(135deg,#fff 0%,var(--cyan) 50%,var(--pink) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:fadeUp .8s ease both;}
+.spl-sub{font-size:12px;color:var(--txt3);letter-spacing:3px;text-transform:uppercase;font-family:'JetBrains Mono',monospace;animation:fadeUp .8s .2s ease both;}
+.spl-bar-wrap{width:200px;height:2px;background:var(--surf2);border-radius:99px;overflow:hidden;animation:fadeUp .5s .5s ease both;}
+.spl-bar{height:100%;background:linear-gradient(90deg,var(--cyan),var(--pink));border-radius:99px;width:0;animation:barFill 2.8s cubic-bezier(.4,0,.2,1) .8s forwards;}
+.spl-status{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--txt3);animation:fadeUp .5s .8s ease both;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+@keyframes barFill{from{width:0;}to{width:100%;}}
+
+/* LOGIN */
+#loginScreen{z-index:10;}
+.login-wrap{width:420px;animation:fadeUp .5s ease both;}
+.login-brand{text-align:center;margin-bottom:32px;}
+.login-brand-name{font-family:'Unbounded',sans-serif;font-weight:800;font-size:26px;letter-spacing:3px;background:linear-gradient(135deg,#fff 0%,var(--cyan) 60%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.login-brand-sub{font-size:11px;color:var(--txt3);letter-spacing:2px;text-transform:uppercase;margin-top:4px;font-family:'JetBrains Mono',monospace;}
+.login-box{background:var(--surf);border:1px solid var(--b2);border-radius:20px;padding:36px;box-shadow:0 40px 80px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.04);}
+.tab-row{display:flex;gap:2px;background:var(--bg3);border-radius:10px;padding:3px;margin-bottom:28px;}
+.tab{flex:1;padding:9px;text-align:center;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;color:var(--txt3);transition:all .2s;}
+.tab.active{background:var(--surf3);color:var(--txt);box-shadow:0 2px 8px rgba(0,0,0,.3);}
+.form-lbl{display:block;font-size:11px;font-weight:600;color:var(--txt3);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;}
+.form-inp{width:100%;padding:11px 14px;background:var(--bg3);border:1px solid var(--b2);border-radius:10px;color:var(--txt);font-family:'Manrope',sans-serif;font-size:14px;outline:none;transition:border-color .2s,box-shadow .2s;margin-bottom:14px;}
+.form-inp:focus{border-color:var(--cyan2);box-shadow:0 0 0 3px rgba(0,229,255,0.10);}
+.form-inp::placeholder{color:var(--txt3);}
+.btn-main{width:100%;padding:13px;background:linear-gradient(135deg,var(--cyan2),#0080a0);color:#fff;border:none;border-radius:10px;cursor:pointer;font-family:'Unbounded',sans-serif;font-size:13px;font-weight:600;letter-spacing:1px;transition:opacity .2s,transform .1s,box-shadow .2s;box-shadow:0 4px 20px rgba(0,229,255,0.20);margin-top:4px;}
+.btn-main:hover{opacity:.88;box-shadow:0 6px 28px rgba(0,229,255,0.30);}
+.btn-main:active{transform:scale(.98);}
+.msg-err{background:var(--redg);border:1px solid rgba(255,61,90,0.2);border-radius:8px;padding:10px 12px;font-size:13px;color:#ff9aaa;margin-bottom:12px;display:none;}
+.msg-ok{background:var(--greeng);border:1px solid rgba(0,230,118,0.2);border-radius:8px;padding:10px 12px;font-size:13px;color:#76ffb4;margin-bottom:12px;display:none;}
+
+/* APP */
+#appScreen{z-index:5;flex-direction:column;align-items:stretch;}
+.sidebar{position:fixed;left:0;top:0;bottom:0;width:248px;background:var(--bg2);border-right:1px solid var(--b1);display:flex;flex-direction:column;z-index:50;}
+.sb-logo{padding:22px 20px 18px;border-bottom:1px solid var(--b1);display:flex;align-items:center;gap:12px;}
+.sb-logo-mark{width:36px;height:36px;background:linear-gradient(135deg,var(--cyan2),#004d66);border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:'Unbounded',sans-serif;font-weight:800;font-size:13px;color:#fff;box-shadow:0 4px 14px rgba(0,229,255,0.20);flex-shrink:0;}
+.sb-logo-txt{font-family:'Unbounded',sans-serif;font-weight:700;font-size:14px;letter-spacing:2px;background:linear-gradient(135deg,#fff,var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.sb-nav{padding:14px 10px;flex:1;overflow-y:auto;}
+.nav-sec-lbl{font-size:10px;font-weight:700;color:var(--txt3);text-transform:uppercase;letter-spacing:1.5px;padding:0 10px;margin:14px 0 6px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:9px;cursor:pointer;font-size:13px;color:var(--txt2);font-weight:500;transition:background .15s,color .15s;user-select:none;}
+.nav-item:hover{background:var(--surf);color:var(--txt);}
+.nav-item.active{background:var(--cyang);color:var(--cyan);border:1px solid rgba(0,229,255,0.12);}
+.nav-item .ni{font-size:16px;width:20px;text-align:center;flex-shrink:0;}
+.sb-user{padding:14px 16px;border-top:1px solid var(--b1);display:flex;align-items:center;gap:10px;}
+.u-avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--cyan2),var(--pink));display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#fff;flex-shrink:0;}
+.u-info{flex:1;min-width:0;}
+.u-name{font-size:13px;font-weight:600;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.u-role{font-size:11px;margin-top:2px;}
+.role-pill{display:inline-block;padding:1px 7px;border-radius:4px;font-size:10px;font-weight:700;font-family:'JetBrains Mono',monospace;letter-spacing:.5px;}
+.role-pill.admin{background:var(--amberg);color:var(--amber);border:1px solid rgba(255,193,7,0.2);}
+.role-pill.moder{background:var(--cyang);color:var(--cyan);border:1px solid rgba(0,229,255,0.15);}
+.role-pill.user{background:var(--b1);color:var(--txt3);border:1px solid var(--b2);}
+.btn-logout{background:none;border:none;color:var(--txt3);cursor:pointer;padding:6px;border-radius:7px;font-size:15px;transition:color .15s,background .15s;}
+.btn-logout:hover{color:var(--red);background:var(--redg);}
+.main{margin-left:248px;height:100vh;overflow-y:auto;display:flex;flex-direction:column;}
+.topbar{padding:18px 28px;border-bottom:1px solid var(--b1);display:flex;align-items:center;gap:14px;background:rgba(7,8,15,0.75);backdrop-filter:blur(14px);position:sticky;top:0;z-index:30;}
+.topbar-title{font-family:'Unbounded',sans-serif;font-weight:700;font-size:17px;letter-spacing:1px;flex:1;}
+.online-badge{display:flex;align-items:center;gap:6px;background:var(--greeng);border:1px solid rgba(0,230,118,0.2);padding:5px 12px;border-radius:99px;font-size:11px;color:#76ffb4;font-family:'JetBrains Mono',monospace;}
+.online-dot{width:6px;height:6px;background:var(--green);border-radius:50%;animation:pulse 2s ease infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+.page{padding:28px;display:none;animation:fadeUp .3s ease both;}
+.page.active{display:block;}
+.card{background:var(--surf);border:1px solid var(--b1);border-radius:14px;padding:22px;}
+.card-title{font-family:'Unbounded',sans-serif;font-weight:600;font-size:14px;letter-spacing:.5px;margin-bottom:4px;}
+.card-sub{font-size:12px;color:var(--txt3);margin-bottom:18px;}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px;}
+.stat-card{background:var(--surf);border:1px solid var(--b2);border-radius:14px;padding:20px;position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--grad,var(--cyan));}
+.stat-icon{font-size:22px;margin-bottom:10px;}
+.stat-val{font-family:'Unbounded',sans-serif;font-weight:700;font-size:26px;margin-bottom:2px;}
+.stat-lbl{font-size:11px;color:var(--txt3);text-transform:uppercase;letter-spacing:.8px;}
+.tbl-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--b1);}
+table{width:100%;border-collapse:collapse;}
+thead th{padding:11px 16px;text-align:left;font-size:10px;font-weight:700;color:var(--txt3);text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid var(--b1);background:var(--bg3);white-space:nowrap;}
+tbody td{padding:13px 16px;border-bottom:1px solid var(--b1);font-size:13px;color:var(--txt2);vertical-align:middle;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover td{background:rgba(255,255,255,.012);}
+.user-chip{display:inline-flex;align-items:center;gap:8px;font-weight:600;color:var(--txt);}
+.mini-av{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--cyan2),var(--pink));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0;}
+.pts{display:inline-flex;align-items:center;gap:4px;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:13px;}
+.pts.high{color:var(--green);}
+.pts.mid{color:var(--amber);}
+.pts.low{color:var(--red);}
+.lvl{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:6px;font-size:11px;font-weight:700;font-family:'JetBrains Mono',monospace;}
+.lvl.lv1{background:var(--b1);color:var(--txt3);border:1px solid var(--b2);}
+.lvl.lv2{background:var(--cyang);color:var(--cyan);border:1px solid rgba(0,229,255,0.15);}
+.lvl.lv3{background:var(--amberg);color:var(--amber);border:1px solid rgba(255,193,7,0.2);}
+.lvl.lv4{background:var(--pinkg);color:var(--pink);border:1px solid rgba(240,40,106,0.2);}
+.bar-wrap{width:80px;height:5px;background:var(--surf3);border-radius:99px;overflow:hidden;display:inline-block;}
+.bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--cyan2),var(--cyan));}
+.act-btn{padding:4px 10px;border-radius:6px;border:1px solid;cursor:pointer;font-size:11px;font-weight:600;transition:all .15s;background:transparent;font-family:'Manrope',sans-serif;}
+.act-btn.edit{border-color:rgba(0,229,255,0.25);color:var(--cyan2);}
+.act-btn.edit:hover{background:var(--cyang);}
+.act-btn.del{border-color:rgba(255,61,90,0.25);color:var(--red);}
+.act-btn.del:hover{background:var(--redg);}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;z-index:200;opacity:0;pointer-events:none;transition:opacity .25s;}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal{background:var(--surf);border:1px solid var(--b3);border-radius:18px;padding:32px;width:460px;max-width:95vw;box-shadow:0 40px 80px rgba(0,0,0,.7);transform:scale(.95);transition:transform .25s;}
+.modal-overlay.open .modal{transform:scale(1);}
+.modal-title{font-family:'Unbounded',sans-serif;font-weight:700;font-size:16px;letter-spacing:.5px;margin-bottom:6px;}
+.modal-sub{font-size:12px;color:var(--txt3);margin-bottom:24px;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.form-group{margin-bottom:14px;}
+.select-inp{width:100%;padding:10px 12px;background:var(--bg3);border:1px solid var(--b2);border-radius:9px;color:var(--txt);font-family:'Manrope',sans-serif;font-size:13px;outline:none;cursor:pointer;}
+.select-inp option{background:var(--bg3);}
+.modal-actions{display:flex;gap:10px;margin-top:6px;}
+.btn-cancel{flex:1;padding:11px;background:var(--bg3);border:1px solid var(--b2);border-radius:9px;color:var(--txt2);cursor:pointer;font-family:'Manrope',sans-serif;font-size:13px;font-weight:500;transition:all .15s;}
+.btn-cancel:hover{background:var(--surf2);}
+.btn-save{flex:2;padding:11px;background:linear-gradient(135deg,var(--cyan2),#005f80);border:none;border-radius:9px;color:#fff;cursor:pointer;font-family:'Unbounded',sans-serif;font-size:12px;font-weight:700;letter-spacing:1px;transition:opacity .15s,box-shadow .15s;box-shadow:0 4px 16px rgba(0,229,255,0.18);}
+.btn-save:hover{opacity:.88;}
+.admin-grid{display:grid;grid-template-columns:2fr 1fr;gap:16px;}
+.input-row{display:flex;gap:8px;}
+.input-row .form-inp{flex:1;margin-bottom:0;}
+.btn-sm{padding:10px 16px;background:linear-gradient(135deg,var(--cyan2),#005f80);color:#fff;border:none;border-radius:8px;cursor:pointer;font-family:'Manrope',sans-serif;font-size:13px;font-weight:600;transition:opacity .15s;white-space:nowrap;}
+.btn-sm:hover{opacity:.85;}
+.btn-sm.danger{background:linear-gradient(135deg,var(--red),#a01530);}
+.hist-list{display:flex;flex-direction:column;gap:6px;margin-top:10px;}
+.hist-item{display:flex;align-items:center;gap:10px;background:var(--bg3);border:1px solid var(--b1);border-radius:8px;padding:9px 12px;font-size:12px;color:var(--txt2);}
+.hist-delta{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:13px;min-width:48px;}
+.hist-delta.pos{color:var(--green);}
+.hist-delta.neg{color:var(--red);}
+.hist-time{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--txt3);}
+.profile-hero{display:flex;align-items:center;gap:24px;margin-bottom:24px;}
+.profile-av{width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,var(--cyan2),var(--pink));display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;color:#fff;box-shadow:0 0 28px rgba(0,229,255,0.25);}
+.profile-info .p-name{font-family:'Unbounded',sans-serif;font-weight:700;font-size:20px;}
+.profile-info .p-sub{font-size:13px;color:var(--txt3);margin-top:4px;}
+.progress-bar-wrap{width:100%;height:8px;background:var(--surf3);border-radius:99px;overflow:hidden;margin-top:8px;}
+.progress-bar{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--cyan2),var(--cyan));transition:width .5s ease;}
+.toast-wrap{position:fixed;bottom:20px;right:20px;display:flex;flex-direction:column;gap:8px;z-index:10000;}
+.toast{background:var(--surf2);border:1px solid var(--b3);border-radius:10px;padding:12px 16px;font-size:13px;color:var(--txt);display:flex;align-items:center;gap:8px;max-width:290px;box-shadow:0 8px 32px rgba(0,0,0,.5);animation:toastIn .3s cubic-bezier(.16,1,.3,1) both;}
+.toast.out{animation:toastOut .25s ease forwards;}
+@keyframes toastIn{from{opacity:0;transform:translateX(20px);}to{opacity:1;transform:translateX(0);}}
+@keyframes toastOut{to{opacity:0;transform:translateX(20px);}}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--surf3);border-radius:99px;}
+@media(max-width:900px){
+  .sidebar{width:54px;}
+  .sb-logo-txt,.nav-item span:not(.ni),.u-info,.nav-sec-lbl{display:none;}
+  .main{margin-left:54px;}
+  .stats-grid{grid-template-columns:1fr 1fr;}
+  .admin-grid{grid-template-columns:1fr;}
+  .form-row{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+
+<!-- SPLASH -->
+<div class="screen" id="splash">
+  <div style="text-align:center;">
+    <div class="spl-logo">Karma Assistant</div>
+    <div class="spl-sub">Control Panel v2.0</div>
+    <div style="margin:20px auto 10px;" class="spl-bar-wrap"><div class="spl-bar"></div></div>
+    <div class="spl-status" id="splStatus">Инициализация системы...</div>
+  </div>
+</div>
+
+<!-- LOGIN -->
+<div class="screen hidden" id="loginScreen">
+  <div class="login-wrap">
+    <div class="login-brand">
+      <div class="login-brand-name">Karma Assistant</div>
+      <div class="login-brand-sub">Control Panel</div>
+    </div>
+    <div class="login-box">
+      <div class="tab-row">
+        <div class="tab active" id="tabLogin" onclick="switchTab('login')">Войти</div>
+        <div class="tab" id="tabReg" onclick="switchTab('reg')">Регистрация</div>
+      </div>
+      <div id="formLogin">
+        <div class="msg-err" id="loginErr"></div>
+        <label class="form-lbl">Логин</label>
+        <input class="form-inp" id="lUser" placeholder="username" autocomplete="username"/>
+        <label class="form-lbl">Пароль</label>
+        <input class="form-inp" type="password" id="lPass" placeholder="••••••••" autocomplete="current-password"/>
+        <button class="btn-main" onclick="doLogin()">ВОЙТИ</button>
+      </div>
+      <div id="formReg" style="display:none;">
+        <div class="msg-err" id="regErr"></div>
+        <div class="msg-ok" id="regOk"></div>
+        <label class="form-lbl">Логин</label>
+        <input class="form-inp" id="rUser" placeholder="username"/>
+        <label class="form-lbl">Пароль</label>
+        <input class="form-inp" type="password" id="rPass" placeholder="••••••••"/>
+        <label class="form-lbl">Повтор пароля</label>
+        <input class="form-inp" type="password" id="rPass2" placeholder="••••••••"/>
+        <button class="btn-main" onclick="doRegister()">СОЗДАТЬ АККАУНТ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="screen hidden" id="appScreen">
+  <div class="sidebar">
+    <div class="sb-logo">
+      <div class="sb-logo-mark">KA</div>
+      <div class="sb-logo-txt">Karma Assistant</div>
+    </div>
+    <nav class="sb-nav">
+      <div class="nav-sec-lbl">Основное</div>
+      <div class="nav-item active" onclick="goPage('dashboard',this)"><span class="ni">🏠</span><span>Дашборд</span></div>
+      <div class="nav-item" onclick="goPage('table',this)"><span class="ni">📋</span><span>Таблица</span></div>
+      <div class="nav-item" onclick="goPage('points',this)"><span class="ni">⭐</span><span>Баллы</span></div>
+      <div class="nav-item" onclick="goPage('profile',this)"><span class="ni">👤</span><span>Профиль</span></div>
+      <div class="nav-sec-lbl" id="adminNavLbl" style="display:none">Администрация</div>
+      <div class="nav-item" id="adminNavItem" onclick="goPage('admin',this)" style="display:none"><span class="ni">⚙️</span><span>Управление</span></div>
+    </nav>
+    <div class="sb-user">
+      <div class="u-avatar" id="sbAvatar">?</div>
+      <div class="u-info">
+        <div class="u-name" id="sbName">—</div>
+        <div class="u-role"><span class="role-pill" id="sbRolePill">user</span></div>
+      </div>
+      <button class="btn-logout" onclick="doLogout()" title="Выйти">⏻</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="topTitle">Дашборд</div>
+      <div class="online-badge"><div class="online-dot"></div><span id="topUser">—</span></div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card" style="--grad:linear-gradient(90deg,var(--cyan2),var(--cyan))"><div class="stat-icon">👥</div><div class="stat-val" id="stUsers">0</div><div class="stat-lbl">Участников</div></div>
+        <div class="stat-card" style="--grad:linear-gradient(90deg,var(--amber),#ff9900)"><div class="stat-icon">⭐</div><div class="stat-val" id="stTotalPts">0</div><div class="stat-lbl">Всего баллов</div></div>
+        <div class="stat-card" style="--grad:linear-gradient(90deg,var(--red),#cc0022)"><div class="stat-icon">⚠️</div><div class="stat-val" id="stPunish">0</div><div class="stat-lbl">Наказаний</div></div>
+        <div class="stat-card" style="--grad:linear-gradient(90deg,var(--pink),#cc0040)"><div class="stat-icon">❌</div><div class="stat-val" id="stAbsences">0</div><div class="stat-lbl">Пропусков</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="card">
+          <div class="card-title">Топ участников</div>
+          <div class="card-sub">По количеству баллов</div>
+          <div id="topList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Добавить показатель</div>
+          <div class="card-sub" id="dashAddSub">Только для администраторов</div>
+          <div id="dashAddForm">
+            <label class="form-lbl">Никнейм РБ</label>
+            <input class="form-inp" id="daNick" placeholder="Player123"/>
+            <div class="form-row" style="margin-top:0;">
+              <div><label class="form-lbl">Мин/неделю</label><input class="form-inp" id="daMins" type="number" placeholder="0" style="margin-bottom:0;"/></div>
+              <div><label class="form-lbl">Наказания</label><input class="form-inp" id="daPunish" type="number" placeholder="0" style="margin-bottom:0;"/></div>
+              <div><label class="form-lbl">Пропуски</label><input class="form-inp" id="daAbsence" type="number" placeholder="0" style="margin-bottom:0;"/></div>
+              <div><label class="form-lbl">Баллы</label><input class="form-inp" id="daPts" type="number" placeholder="0" style="margin-bottom:0;"/></div>
+            </div>
+            <button class="btn-sm" onclick="dashAddEntry()" style="width:100%;margin-top:14px;">➕ Добавить запись</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TABLE -->
+    <div class="page" id="page-table">
+      <div class="card" style="margin-bottom:16px;">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <input class="form-inp" id="searchInp" placeholder="🔍 Поиск по нику РБ..." style="max-width:280px;margin:0;" oninput="renderTable()"/>
+          <select class="select-inp" id="filterLevel" style="max-width:160px;" onchange="renderTable()">
+            <option value="">Все уровни</option>
+            <option value="lv1">🌱 Новичок</option>
+            <option value="lv2">⭐ Участник</option>
+            <option value="lv3">🏆 Ветеран</option>
+            <option value="lv4">💎 Элита</option>
+          </select>
+          <div style="margin-left:auto;font-size:12px;color:var(--txt3);">Записей: <span id="rowCount" style="color:var(--txt);font-weight:600;">0</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th><th>Никнейм РБ</th><th>Мин/нед</th><th>Наказания</th><th>Пропуски</th><th>Баллы</th><th>Уровень</th><th>Прогресс</th>
+                <th id="actCol" style="display:none;">Действия</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- POINTS -->
+    <div class="page" id="page-points">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+        <div class="card">
+          <div class="card-title">Начислить / списать баллы</div>
+          <div class="card-sub" id="ptsPanelSub">Только администраторы</div>
+          <div id="ptsForm">
+            <label class="form-lbl">Никнейм РБ</label>
+            <input class="form-inp" id="ptNick" placeholder="Player123"/>
+            <label class="form-lbl">Количество баллов</label>
+            <input class="form-inp" id="ptDelta" type="number" placeholder="например: 10"/>
+            <label class="form-lbl">Причина</label>
+            <input class="form-inp" id="ptReason" placeholder="Активность, нарушение..."/>
+            <div style="display:flex;gap:8px;margin-top:4px;">
+              <button class="btn-sm" onclick="givePoints(1)" style="flex:1;">➕ Начислить</button>
+              <button class="btn-sm danger" onclick="givePoints(-1)" style="flex:1;">➖ Списать</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Рейтинг баллов</div>
+          <div class="card-sub">Топ участников</div>
+          <div id="ptsRanking" style="display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">История операций</div>
+        <div class="card-sub">Последние начисления и списания</div>
+        <div class="hist-list" id="histList"></div>
+      </div>
+    </div>
+
+    <!-- PROFILE -->
+    <div class="page" id="page-profile">
+      <div class="card" style="margin-bottom:16px;">
+        <div class="profile-hero">
+          <div class="profile-av" id="profAv">?</div>
+          <div class="profile-info">
+            <div class="p-name" id="profName">—</div>
+            <div class="p-sub" id="profRole">—</div>
+            <div style="margin-top:12px;">
+              <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--txt3);margin-bottom:4px;">
+                <span>Прогресс уровня</span><span id="profLvlTxt">—</span>
+              </div>
+              <div class="progress-bar-wrap"><div class="progress-bar" id="profBar" style="width:0%"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px;">
+        <div class="stat-card" style="--grad:linear-gradient(90deg,var(--amber),#ff9900)"><div class="stat-icon">⭐</div><div class="stat-val" id="profPts">0</div><div class="stat-lbl">Баллов</div></div>
+        <div class="stat-card" style="--grad:linear-gradient(90deg,var(--cyan2),var(--cyan))"><div class="stat-icon">⏱️</div><div class="stat-val" id="profMins">0</div><div class="stat-lbl">Мин/нед</div></div>
+        <div class="stat-card" style="--grad:linear-gradient(90deg,var(--red),#cc0022)"><div class="stat-icon">⚠️</div><div class="stat-val" id="profPunish">0</div><div class="stat-lbl">Наказаний</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Изменить пароль</div>
+        <div class="card-sub">Безопасность аккаунта</div>
+        <div style="max-width:360px;">
+          <label class="form-lbl">Текущий пароль</label>
+          <input class="form-inp" type="password" id="oldPass" placeholder="••••••••"/>
+          <label class="form-lbl">Новый пароль</label>
+          <input class="form-inp" type="password" id="newPass" placeholder="••••••••"/>
+          <button class="btn-sm" onclick="changePassword()">🔒 Сохранить</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADMIN -->
+    <div class="page" id="page-admin">
+      <div class="admin-grid">
+        <div class="card">
+          <div class="card-title">Пользователи системы</div>
+          <div class="card-sub">Управление аккаунтами и правами</div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Пользователь</th><th>Роль</th><th>Дата</th><th>Действия</th></tr></thead>
+              <tbody id="adminUsersBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div class="card">
+            <div class="card-title">Выдать / изменить права</div>
+            <div class="card-sub">Вписать username из базы</div>
+            <label class="form-lbl">Username</label>
+            <input class="form-inp" id="grantUser" placeholder="username"/>
+            <label class="form-lbl">Роль</label>
+            <select class="select-inp" id="grantRole" style="margin-bottom:14px;">
+              <option value="user">user</option>
+              <option value="moder">moder</option>
+              <option value="admin">admin</option>
+            </select>
+            <button class="btn-sm" onclick="grantRole()" style="width:100%;">🛡️ Применить</button>
+          </div>
+          <div class="card">
+            <div class="card-title">Создать аккаунт</div>
+            <div class="card-sub">Добавить нового пользователя</div>
+            <label class="form-lbl">Username</label>
+            <input class="form-inp" id="newAccUser" placeholder="username"/>
+            <label class="form-lbl">Пароль</label>
+            <input class="form-inp" type="password" id="newAccPass" placeholder="••••••••"/>
+            <label class="form-lbl">Роль</label>
+            <select class="select-inp" id="newAccRole" style="margin-bottom:14px;">
+              <option value="user">user</option>
+              <option value="moder">moder</option>
+              <option value="admin">admin</option>
+            </select>
+            <button class="btn-sm" onclick="adminCreateAcc()" style="width:100%;">➕ Создать</button>
+          </div>
+          <div class="card">
+            <div class="card-title">Удалить запись</div>
+            <div class="card-sub">По никнейму РБ</div>
+            <div class="input-row">
+              <input class="form-inp" id="delNick" placeholder="Никнейм РБ"/>
+              <button class="btn-sm danger" onclick="deleteEntryByNick()">🗑</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <div class="modal-title">Редактировать запись</div>
+    <div class="modal-sub">Изменение показателей участника</div>
+    <input type="hidden" id="editId"/>
+    <label class="form-lbl">Никнейм РБ</label>
+    <input class="form-inp" id="editNick" placeholder="Player123"/>
+    <div class="form-row">
+      <div><label class="form-lbl">Мин/неделю</label><input class="form-inp" id="editMins" type="number"/></div>
+      <div><label class="form-lbl">Наказания</label><input class="form-inp" id="editPunish" type="number"/></div>
+      <div><label class="form-lbl">Пропуски</label><input class="form-inp" id="editAbsence" type="number"/></div>
+      <div><label class="form-lbl">Баллы</label><input class="form-inp" id="editPts" type="number"/></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Отмена</button>
+      <button class="btn-save" onclick="saveEdit()">СОХРАНИТЬ</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+const KEY = 'karma_db_v2';
+function loadDB(){ try{ return JSON.parse(localStorage.getItem(KEY))||null; }catch{ return null; } }
+function saveDB(db){ localStorage.setItem(KEY, JSON.stringify(db)); }
+function initDB(){
+  let db = loadDB();
+  if(!db){
+    db = {
+      users:[ {id:1,username:'admin',password:'admin123',role:'admin',createdAt:new Date().toISOString()} ],
+      nextId:2,
+      entries:[
+        {id:1,nick:'ProPlayer',mins:240,punishments:0,absences:1,points:350},
+        {id:2,nick:'ShadowX',mins:180,punishments:1,absences:0,points:210},
+        {id:3,nick:'NoviceGuy',mins:60,punishments:2,absences:3,points:40},
+      ],
+      nextEId:4,
+      pointsHistory:[],
+      adminUsernames:['admin']
+    };
+    saveDB(db);
+  }
+  return db;
+}
+let DB = initDB();
+let CU = null;
+
+function toast(msg,type='info'){
+  const icons={info:'ℹ️',ok:'✅',err:'❌',warn:'⚠️'};
+  const el=document.createElement('div');
+  el.className='toast';
+  el.innerHTML=`<span>${icons[type]||'ℹ️'}</span><span>${msg}</span>`;
+  document.getElementById('toastWrap').appendChild(el);
+  setTimeout(()=>{ el.classList.add('out'); setTimeout(()=>el.remove(),260); },3200);
+}
+function isAdmin(){ return CU&&CU.role==='admin'; }
+function isModer(){ return CU&&(CU.role==='admin'||CU.role==='moder'); }
+function getLevel(pts){
+  if(pts>=300) return {code:'lv4',label:'Элита',icon:'💎',max:500};
+  if(pts>=150) return {code:'lv3',label:'Ветеран',icon:'🏆',max:300};
+  if(pts>=50)  return {code:'lv2',label:'Участник',icon:'⭐',max:150};
+  return {code:'lv1',label:'Новичок',icon:'🌱',max:50};
+}
+function ptsClass(p){ return p>=150?'high':p>=50?'mid':'low'; }
+
+// SPLASH
+const splMsgs=['Инициализация системы...','Загрузка модулей...','Подключение к базе...','Готово!'];
+let smi=0;
+const siv=setInterval(()=>{ smi++; if(smi<splMsgs.length) document.getElementById('splStatus').textContent=splMsgs[smi]; else clearInterval(siv); },750);
+setTimeout(()=>{ document.getElementById('splash').classList.add('hidden'); document.getElementById('loginScreen').classList.remove('hidden'); },3200);
+
+// AUTH
+function switchTab(t){
+  document.getElementById('tabLogin').classList.toggle('active',t==='login');
+  document.getElementById('tabReg').classList.toggle('active',t==='reg');
+  document.getElementById('formLogin').style.display=t==='login'?'block':'none';
+  document.getElementById('formReg').style.display=t==='reg'?'block':'none';
+}
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter') return;
+  if(!document.getElementById('loginScreen').classList.contains('hidden')){
+    if(document.getElementById('formLogin').style.display!=='none') doLogin(); else doRegister();
+  }
+});
+function doLogin(){
+  DB=loadDB();
+  const u=document.getElementById('lUser').value.trim();
+  const p=document.getElementById('lPass').value;
+  const err=document.getElementById('loginErr');
+  err.style.display='none';
+  if(!u||!p){err.textContent='Заполните все поля';err.style.display='block';return;}
+  const user=DB.users.find(x=>x.username===u&&x.password===p);
+  if(!user){err.textContent='Неверный логин или пароль';err.style.display='block';return;}
+  CU=user; enterApp();
+}
+function doRegister(){
+  DB=loadDB();
+  const u=document.getElementById('rUser').value.trim();
+  const p=document.getElementById('rPass').value;
+  const p2=document.getElementById('rPass2').value;
+  const err=document.getElementById('regErr');
+  const ok=document.getElementById('regOk');
+  err.style.display='none';ok.style.display='none';
+  if(!u||!p){err.textContent='Заполните поля';err.style.display='block';return;}
+  if(u.length<3){err.textContent='Логин минимум 3 символа';err.style.display='block';return;}
+  if(p!==p2){err.textContent='Пароли не совпадают';err.style.display='block';return;}
+  if(DB.users.find(x=>x.username===u)){err.textContent='Логин уже занят';err.style.display='block';return;}
+  const role=(DB.adminUsernames||[]).includes(u)?'admin':'user';
+  DB.users.push({id:DB.nextId++,username:u,password:p,role,createdAt:new Date().toISOString()});
+  saveDB(DB);
+  ok.textContent=role==='admin'?'✅ Аккаунт создан с правами admin!':'✅ Аккаунт создан! Войдите.';
+  ok.style.display='block';
+  setTimeout(()=>switchTab('login'),1600);
+}
+function doLogout(){
+  CU=null;
+  document.getElementById('appScreen').classList.add('hidden');
+  document.getElementById('loginScreen').classList.remove('hidden');
+  document.getElementById('lUser').value='';
+  document.getElementById('lPass').value='';
+}
+
+function enterApp(){
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('appScreen').classList.remove('hidden');
+  updateSidebar(); renderDashboard();
+  goPage('dashboard',document.querySelector('.nav-item.active'));
+}
+function updateSidebar(){
+  document.getElementById('sbAvatar').textContent=CU.username[0].toUpperCase();
+  document.getElementById('sbName').textContent=CU.username;
+  document.getElementById('topUser').textContent=CU.username;
+  const pill=document.getElementById('sbRolePill');
+  pill.textContent=CU.role; pill.className='role-pill '+CU.role;
+  const adm=isAdmin();
+  document.getElementById('adminNavLbl').style.display=adm?'block':'none';
+  document.getElementById('adminNavItem').style.display=adm?'flex':'none';
+  // dash form
+  document.getElementById('dashAddForm').style.opacity=adm?'1':'.4';
+  document.getElementById('dashAddForm').style.pointerEvents=adm?'all':'none';
+  document.getElementById('dashAddSub').textContent=adm?'Добавить запись в таблицу':'Только для администраторов';
+  // pts form
+  const mod=isModer();
+  document.getElementById('ptsForm').style.opacity=mod?'1':'.4';
+  document.getElementById('ptsForm').style.pointerEvents=mod?'all':'none';
+  document.getElementById('ptsPanelSub').textContent=mod?'Начислите или спишите баллы':'Только администраторы/модераторы';
+  if(document.getElementById('actCol')) document.getElementById('actCol').style.display=adm?'':'none';
+}
+
+const titles={dashboard:'Дашборд',table:'Таблица',points:'Система баллов',profile:'Профиль',admin:'Управление'};
+function goPage(name,el){
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if(el) el.classList.add('active');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const pg=document.getElementById('page-'+name);
+  if(pg) pg.classList.add('active');
+  document.getElementById('topTitle').textContent=titles[name]||name;
+  if(name==='dashboard') renderDashboard();
+  if(name==='table') renderTable();
+  if(name==='points') renderPoints();
+  if(name==='profile') renderProfile();
+  if(name==='admin') renderAdminPanel();
+}
+
+// DASHBOARD
+function renderDashboard(){
+  DB=loadDB();
+  document.getElementById('stUsers').textContent=DB.users.length;
+  document.getElementById('stTotalPts').textContent=DB.entries.reduce((a,e)=>a+e.points,0);
+  document.getElementById('stPunish').textContent=DB.entries.reduce((a,e)=>a+e.punishments,0);
+  document.getElementById('stAbsences').textContent=DB.entries.reduce((a,e)=>a+e.absences,0);
+  const sorted=[...DB.entries].sort((a,b)=>b.points-a.points).slice(0,5);
+  document.getElementById('topList').innerHTML=sorted.length?sorted.map((e,i)=>{
+    const lv=getLevel(e.points);
+    return `<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--bg3);border-radius:8px;border:1px solid var(--b1);">
+      <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--txt3);min-width:22px;">#${i+1}</span>
+      <span style="font-weight:600;color:var(--txt);flex:1;">${e.nick}</span>
+      <span class="lvl ${lv.code}">${lv.icon} ${lv.label}</span>
+      <span class="pts ${ptsClass(e.points)}">⭐ ${e.points}</span>
+    </div>`;
+  }).join(''):'<div style="color:var(--txt3);font-size:13px;">Нет данных</div>';
+}
+function dashAddEntry(){
+  if(!isAdmin()){toast('Нет прав','err');return;}
+  DB=loadDB();
+  const nick=document.getElementById('daNick').value.trim();
+  if(!nick){toast('Введите никнейм РБ','err');return;}
+  if(DB.entries.find(e=>e.nick.toLowerCase()===nick.toLowerCase())){toast('Такой ник уже есть','warn');return;}
+  DB.entries.push({id:DB.nextEId++,nick,
+    mins:parseInt(document.getElementById('daMins').value)||0,
+    punishments:parseInt(document.getElementById('daPunish').value)||0,
+    absences:parseInt(document.getElementById('daAbsence').value)||0,
+    points:parseInt(document.getElementById('daPts').value)||0
+  });
+  saveDB(DB);
+  ['daNick','daMins','daPunish','daAbsence','daPts'].forEach(id=>document.getElementById(id).value='');
+  toast(`${nick} добавлен!`,'ok');
+  renderDashboard();
+}
+
+// TABLE
+function renderTable(){
+  DB=loadDB();
+  const search=(document.getElementById('searchInp')?.value||'').toLowerCase();
+  const filterLv=document.getElementById('filterLevel')?.value||'';
+  const adm=isAdmin();
+  document.getElementById('actCol').style.display=adm?'':'none';
+  let rows=DB.entries.filter(e=>{
+    const ms=!search||e.nick.toLowerCase().includes(search);
+    const lv=getLevel(e.points);
+    const ml=!filterLv||lv.code===filterLv;
+    return ms&&ml;
+  });
+  document.getElementById('rowCount').textContent=rows.length;
+  const sorted=[...rows].sort((a,b)=>b.points-a.points);
+  document.getElementById('tableBody').innerHTML=sorted.length?sorted.map((e,i)=>{
+    const lv=getLevel(e.points);
+    const pct=Math.min(100,Math.round(e.points/lv.max*100));
+    return `<tr>
+      <td style="color:var(--txt3);font-family:'JetBrains Mono',monospace;font-size:12px;">${i+1}</td>
+      <td><div class="user-chip"><div class="mini-av">${e.nick[0].toUpperCase()}</div>${e.nick}</div></td>
+      <td style="font-family:'JetBrains Mono',monospace;">⏱️ ${e.mins}</td>
+      <td>${e.punishments>0?`<span style="color:var(--red)">⚠️ ${e.punishments}</span>`:'<span style="color:var(--txt3)">—</span>'}</td>
+      <td>${e.absences>0?`<span style="color:var(--pink)">❌ ${e.absences}</span>`:'<span style="color:var(--txt3)">—</span>'}</td>
+      <td><span class="pts ${ptsClass(e.points)}">⭐ ${e.points}</span></td>
+      <td><span class="lvl ${lv.code}">${lv.icon} ${lv.label}</span></td>
+      <td><div class="bar-wrap"><div class="bar-fill" style="width:${pct}%"></div></div> <span style="font-size:10px;color:var(--txt3);font-family:'JetBrains Mono',monospace;">${pct}%</span></td>
+      ${adm?`<td style="display:flex;gap:6px;"><button class="act-btn edit" onclick="openEdit(${e.id})">✏️</button><button class="act-btn del" onclick="delEntry(${e.id})">🗑</button></td>`:''}
+    </tr>`;
+  }).join(''):`<tr><td colspan="9" style="text-align:center;color:var(--txt3);padding:28px;">Нет данных</td></tr>`;
+}
+function openEdit(id){
+  DB=loadDB();
+  const e=DB.entries.find(x=>x.id===id);
+  if(!e) return;
+  document.getElementById('editId').value=id;
+  document.getElementById('editNick').value=e.nick;
+  document.getElementById('editMins').value=e.mins;
+  document.getElementById('editPunish').value=e.punishments;
+  document.getElementById('editAbsence').value=e.absences;
+  document.getElementById('editPts').value=e.points;
+  document.getElementById('editModal').classList.add('open');
+}
+function closeModal(){ document.getElementById('editModal').classList.remove('open'); }
+function saveEdit(){
+  DB=loadDB();
+  const id=parseInt(document.getElementById('editId').value);
+  const e=DB.entries.find(x=>x.id===id);
+  if(!e) return;
+  e.nick=document.getElementById('editNick').value.trim()||e.nick;
+  e.mins=parseInt(document.getElementById('editMins').value)||0;
+  e.punishments=parseInt(document.getElementById('editPunish').value)||0;
+  e.absences=parseInt(document.getElementById('editAbsence').value)||0;
+  e.points=parseInt(document.getElementById('editPts').value)||0;
+  saveDB(DB); closeModal(); renderTable();
+  toast('Запись обновлена!','ok');
+}
+function delEntry(id){
+  if(!isAdmin()) return;
+  if(!confirm('Удалить эту запись?')) return;
+  DB=loadDB(); DB.entries=DB.entries.filter(e=>e.id!==id); saveDB(DB);
+  renderTable(); toast('Запись удалена','warn');
+}
+function deleteEntryByNick(){
+  DB=loadDB();
+  const nick=document.getElementById('delNick').value.trim().toLowerCase();
+  if(!nick){toast('Введите ник','err');return;}
+  const before=DB.entries.length;
+  DB.entries=DB.entries.filter(e=>e.nick.toLowerCase()!==nick);
+  if(DB.entries.length===before){toast('Ник не найден','err');return;}
+  saveDB(DB); document.getElementById('delNick').value='';
+  toast('Запись удалена','warn'); renderTable();
+}
+document.getElementById('editModal').addEventListener('click',function(e){ if(e.target===this) closeModal(); });
+
+// POINTS
+function givePoints(sign){
+  if(!isModer()){toast('Нет прав','err');return;}
+  DB=loadDB();
+  const nick=document.getElementById('ptNick').value.trim();
+  const delta=Math.abs(parseInt(document.getElementById('ptDelta').value)||0)*sign;
+  const reason=document.getElementById('ptReason').value.trim()||'—';
+  if(!nick){toast('Введите ник','err');return;}
+  if(delta===0){toast('Укажите количество баллов','err');return;}
+  const entry=DB.entries.find(e=>e.nick.toLowerCase()===nick.toLowerCase());
+  if(!entry){toast('Ник не найден в таблице','err');return;}
+  entry.points=Math.max(0,entry.points+delta);
+  DB.pointsHistory=DB.pointsHistory||[];
+  DB.pointsHistory.unshift({nick:entry.nick,delta,reason,by:CU.username,time:new Date().toLocaleTimeString()});
+  if(DB.pointsHistory.length>100) DB.pointsHistory=DB.pointsHistory.slice(0,100);
+  saveDB(DB);
+  ['ptNick','ptDelta','ptReason'].forEach(id=>document.getElementById(id).value='');
+  toast(`${delta>0?'+':''}${delta} баллов → ${entry.nick}`,'ok');
+  renderPoints();
+}
+function renderPoints(){
+  DB=loadDB();
+  const sorted=[...DB.entries].sort((a,b)=>b.points-a.points);
+  document.getElementById('ptsRanking').innerHTML=sorted.map((e,i)=>{
+    const lv=getLevel(e.points);
+    return `<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bg3);border-radius:8px;border:1px solid var(--b1);">
+      <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--txt3);min-width:22px;">#${i+1}</span>
+      <span style="flex:1;font-weight:600;color:var(--txt);">${e.nick}</span>
+      <span class="lvl ${lv.code}" style="font-size:10px;">${lv.icon}</span>
+      <span class="pts ${ptsClass(e.points)}" style="font-size:12px;">⭐ ${e.points}</span>
+    </div>`;
+  }).join('')||'<div style="color:var(--txt3);font-size:13px;">Нет данных</div>';
+  const hist=DB.pointsHistory||[];
+  document.getElementById('histList').innerHTML=hist.length?hist.slice(0,15).map(h=>`
+    <div class="hist-item">
+      <span class="hist-delta ${h.delta>0?'pos':'neg'}">${h.delta>0?'+':''}${h.delta}</span>
+      <span style="font-weight:600;color:var(--txt);">${h.nick}</span>
+      <span>— ${h.reason}</span>
+      <span style="color:var(--txt3);">by ${h.by}</span>
+      <span class="hist-time">${h.time}</span>
+    </div>`).join(''):'<div style="color:var(--txt3);font-size:13px;padding:8px 0;">История пуста</div>';
+}
+
+// PROFILE
+function renderProfile(){
+  DB=loadDB();
+  const entry=DB.entries.find(e=>e.nick.toLowerCase()===CU.username.toLowerCase());
+  document.getElementById('profAv').textContent=CU.username[0].toUpperCase();
+  document.getElementById('profName').textContent=CU.username;
+  document.getElementById('profRole').textContent='Роль: '+CU.role;
+  const pts=entry?.points||0;
+  const lv=getLevel(pts);
+  const pct=Math.min(100,Math.round(pts/lv.max*100));
+  document.getElementById('profLvlTxt').textContent=`${lv.icon} ${lv.label} — ${pts}/${lv.max} pts`;
+  document.getElementById('profBar').style.width=pct+'%';
+  document.getElementById('profPts').textContent=pts;
+  document.getElementById('profMins').textContent=entry?.mins||0;
+  document.getElementById('profPunish').textContent=entry?.punishments||0;
+}
+function changePassword(){
+  DB=loadDB();
+  const old=document.getElementById('oldPass').value;
+  const nw=document.getElementById('newPass').value;
+  if(!old||!nw){toast('Заполните поля','err');return;}
+  const user=DB.users.find(x=>x.id===CU.id);
+  if(!user||user.password!==old){toast('Неверный текущий пароль','err');return;}
+  if(nw.length<4){toast('Пароль минимум 4 символа','err');return;}
+  user.password=nw; CU.password=nw; saveDB(DB);
+  document.getElementById('oldPass').value='';
+  document.getElementById('newPass').value='';
+  toast('Пароль изменён!','ok');
+}
+
+// ADMIN
+function renderAdminPanel(){
+  DB=loadDB();
+  document.getElementById('adminUsersBody').innerHTML=DB.users.map(u=>`
+    <tr>
+      <td><div class="user-chip"><div class="mini-av">${u.username[0].toUpperCase()}</div>${u.username}${u.id===CU.id?' <span style="font-size:10px;color:var(--txt3)">(вы)</span>':''}</div></td>
+      <td><span class="role-pill ${u.role}">${u.role}</span></td>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:11px;">${new Date(u.createdAt).toLocaleDateString('ru')}</td>
+      <td>${u.id!==CU.id&&u.id!==1?`<button class="act-btn del" onclick="adminDelUser(${u.id})">🗑</button>`:''}</td>
+    </tr>`).join('');
+}
+function grantRole(){
+  DB=loadDB();
+  const uname=document.getElementById('grantUser').value.trim();
+  const role=document.getElementById('grantRole').value;
+  if(!uname){toast('Введите username','err');return;}
+  const user=DB.users.find(x=>x.username===uname);
+  if(!user){
+    // pre-grant for future registration
+    if(role==='admin'||role==='moder'){
+      DB.adminUsernames=DB.adminUsernames||[];
+      if(!DB.adminUsernames.includes(uname)) DB.adminUsernames.push(uname);
+      saveDB(DB);
+      toast(`${uname} получит роль "${role}" при регистрации`,'warn');
+      return;
+    }
+    toast('Пользователь не найден','err'); return;
+  }
+  user.role=role;
+  if((role==='admin'||role==='moder')&&!(DB.adminUsernames||[]).includes(uname)){
+    DB.adminUsernames=DB.adminUsernames||[]; DB.adminUsernames.push(uname);
+  }
+  saveDB(DB);
+  document.getElementById('grantUser').value='';
+  toast(`${uname} → ${role}`,'ok');
+  renderAdminPanel();
+}
+function adminDelUser(id){
+  if(!confirm('Удалить пользователя?')) return;
+  DB=loadDB(); DB.users=DB.users.filter(u=>u.id!==id); saveDB(DB);
+  renderAdminPanel(); toast('Пользователь удалён','warn');
+}
+function adminCreateAcc(){
+  DB=loadDB();
+  const u=document.getElementById('newAccUser').value.trim();
+  const p=document.getElementById('newAccPass').value;
+  const role=document.getElementById('newAccRole').value;
+  if(!u||!p){toast('Заполните поля','err');return;}
+  if(DB.users.find(x=>x.username===u)){toast('Логин уже занят','err');return;}
+  DB.users.push({id:DB.nextId++,username:u,password:p,role,createdAt:new Date().toISOString()});
+  if(role==='admin'||role==='moder'){DB.adminUsernames=DB.adminUsernames||[];if(!DB.adminUsernames.includes(u))DB.adminUsernames.push(u);}
+  saveDB(DB);
+  document.getElementById('newAccUser').value='';
+  document.getElementById('newAccPass').value='';
+  toast(`${u} создан (${role})`,'ok');
+  renderAdminPanel();
+}
+</script>
+</body>
+</html>
